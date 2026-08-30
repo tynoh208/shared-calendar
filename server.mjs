@@ -6,6 +6,7 @@ import { createAccountRepository } from './server/repositories/account-repositor
 import { createEventRepository } from './server/repositories/event-repository.mjs';
 import { createProjectRepository } from './server/repositories/project-repository.mjs';
 import { createTaskRepository } from './server/repositories/task-repository.mjs';
+import { createPersonalWorkRepository } from './server/repositories/personal-work-repository.mjs';
 import { createAccessService } from './server/services/access-service.mjs';
 import { createEventService } from './server/services/event-service.mjs';
 import { createProjectService } from './server/services/project-service.mjs';
@@ -20,8 +21,9 @@ const access = createAccessService(createAccountRepository(db));
 const events = createEventService(createEventRepository(db));
 const projects = createProjectService(createProjectRepository(db));
 const tasks = createTaskService(createTaskRepository(db));
+const personalWork = createPersonalWorkRepository(db);
 const realtime = createRealtime(access);
-const routeApi = createRouter({ access, events, projects, tasks, realtime });
+const routeApi = createRouter({ access, events, projects, tasks, personalWork, realtime });
 const stopSchedulers = startSchedulers({ events, projects, realtime });
 
 const server = http.createServer(async (req, res) => {

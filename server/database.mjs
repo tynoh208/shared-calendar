@@ -91,6 +91,16 @@ export function openDatabase() {
       FOREIGN KEY (phase_id) REFERENCES project_phases(id) ON DELETE SET NULL,
       FOREIGN KEY (assignee_ip) REFERENCES ip_accounts(ip)
     );
+    CREATE TABLE IF NOT EXISTS task_private_notes (
+      task_id INTEGER NOT NULL, account_ip TEXT NOT NULL, content TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL,
+      PRIMARY KEY (task_id,account_ip), FOREIGN KEY (task_id) REFERENCES project_tasks(id) ON DELETE CASCADE
+    );
+    CREATE TABLE IF NOT EXISTS task_work_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL, account_ip TEXT NOT NULL,
+      work_date TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+      FOREIGN KEY (task_id) REFERENCES project_tasks(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_task_work_logs_owner ON task_work_logs(task_id,account_ip,work_date);
   `);
   migrateEvents(db);
   migrateProjectTasks(db);

@@ -13,10 +13,11 @@ import { refreshProjects } from './features/projects/project-store.js';
 import { connectRealtime } from './features/realtime/realtime-client.js';
 import { initializeTaskDialog } from './features/tasks/task-dialog.js';
 import { initializeWorkDialog } from './features/work/work-dialog.js';
+import { renderMyWork } from './features/tasks/my-work-view.js';
 
 async function start(){
   initializeWorkDialog();initializeEventDialog();initializeTaskDialog();initializeProjectUi();initializeIpAdmin();initializeAlarmDialog();initializeSidebar();
-  initializeNavigation({home:renderHome,calendar:renderCalendarPage,projects:renderProjectList,admin:renderIpAdmin,'project-detail':renderProjectDetail});
+  initializeNavigation({home:renderHome,'my-work':renderMyWork,calendar:renderCalendarPage,projects:renderProjectList,admin:renderIpAdmin,'project-detail':renderProjectDetail});
   try{applyAccount(await request('/api/me'));await refreshProjects();connectRealtime();await navigate('home');}
   catch(error){notify(error.message,true);}
 }

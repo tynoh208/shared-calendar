@@ -87,6 +87,8 @@
   white-space: nowrap;
 }
 
+.nav-sortable{cursor:grab}.nav-sortable:after{content:'⋮⋮';margin-left:auto;color:#667287;font-size:13px;letter-spacing:-3px}.nav-sortable:hover:after{color:#cbd5e1}.nav-sortable:active{cursor:grabbing}.nav-sortable.nav-dragging{opacity:.42;background:#344055;border:1px dashed #8b95a8}.nav-sortable:not(.nav-dragging){transition:transform .12s,background .12s,opacity .12s}.sidebar-collapsed .nav-sortable:after{display:none}
+
 .sidebar,
 .workspace {
   transition: width .2s ease;
