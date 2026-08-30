@@ -1,0 +1,13 @@
+export function createTaskRepository(db){
+  const select=`SELECT t.*,a.display_name AS assignee_name,c.display_name AS created_by_name,done.display_name AS completed_by_name,p.name AS phase_name,p.color AS phase_color,pr.name AS project_name,pr.color AS project_color FROM project_tasks t JOIN ip_accounts a ON a.ip=t.assignee_ip LEFT JOIN ip_accounts c ON c.ip=t.created_by_ip LEFT JOIN ip_accounts done ON done.ip=t.completed_by_ip LEFT JOIN project_phases p ON p.id=t.phase_id JOIN projects pr ON pr.id=t.project_id`;
+  const find=db.prepare(`${select} WHERE t.id=?`);
+  return{
+    list(projectId){return db.prepare(`${select} WHERE t.project_id=? ORDER BY CASE t.status WHEN 'TODO' THEN 1 WHEN 'IN_PROGRESS' THEN 2 ELSE 3 END,CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END,t.due_date,t.sort_order,t.id`).all(projectId);},
+    listAssigned(ip){return db.prepare(`${select} WHERE (t.assignee_ip=? OR t.created_by_ip=?) AND t.status IN ('TODO','IN_PROGRESS') ORDER BY CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END,t.due_date,t.sort_order,t.id`).all(ip,ip);},
+    listOpen(){return db.prepare(`${select} WHERE t.status IN ('TODO','IN_PROGRESS') ORDER BY CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END,t.due_date,t.sort_order,t.id`).all();},
+    find:id=>find.get(id),
+    create(value,ip){const now=new Date().toISOString(),order=db.prepare('SELECT COALESCE(MAX(sort_order),-1)+1 value FROM project_tasks WHERE project_id=? AND status=?').get(value.projectId,value.status).value,isDone=value.status==='DONE';const result=db.prepare(`INSERT INTO project_tasks(project_id,phase_id,title,description,status,assignee_ip,due_date,sort_order,created_by_ip,updated_by_ip,completed_by_ip,completed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(value.projectId,value.phaseId,value.title,value.description,value.status,value.assigneeIp,value.dueDate,order,ip,ip,isDone?ip:null,isDone?now:null,now,now);return find.get(result.lastInsertRowid);},
+    update(id,value,ip){const existing=find.get(id),now=new Date().toISOString(),newlyDone=value.status==='DONE'&&existing.status!=='DONE',completedAt=value.status==='DONE'?(existing.completed_at||now):null,completedBy=value.status==='DONE'?(newlyDone?ip:existing.completed_by_ip||ip):null;db.prepare(`UPDATE project_tasks SET phase_id=?,title=?,description=?,status=?,assignee_ip=?,due_date=?,updated_by_ip=?,completed_by_ip=?,completed_at=?,updated_at=? WHERE id=?`).run(value.phaseId,value.title,value.description,value.status,value.assigneeIp,value.dueDate,ip,completedBy,completedAt,now,id);return find.get(id);},
+    delete:id=>db.prepare('DELETE FROM project_tasks WHERE id=?').run(id).changes>0
+  };
+}
